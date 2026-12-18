@@ -1,9 +1,35 @@
 name: Publish Anggo Labs
 on:
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Acció
+        type: choice
+        options: [rebuild, publish, unpublish]
+        default: rebuild
+      app_id:
+        description: "ID del projecte (ex. webnotes)"
+        type: string
+      zip_name:
+        description: "Nom del ZIP a downloads/ (buit: conserva l'existent)"
+        type: string
+      category:
+        description: Categoria
+        type: choice
+        options: [keep, productivity, browsing]
+        default: keep
+      desc_ca:
+        description: "Descripció en català (buit: conserva l'existent)"
+        type: string
+      desc_es:
+        description: "Descripció en castellà"
+        type: string
+      desc_en:
+        description: "Descripció en anglès"
+        type: string
   push:
     branches: [master]
-    paths: ['data/**', 'downloads/**', 'assets/**', 'locales/**', 'build.py', 'sw-template.js', '.github/workflows/publish.yml']
+    paths: ['data/**', 'downloads/**', 'assets/**', 'locales/**', 'build.py', 'publish.py', 'sw-template.js', '.github/workflows/publish.yml']
 permissions:
   contents: write
   pages: write
@@ -13,13 +39,41 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 build.py
+        with:
+          ref: master
+      - name: Apply administration form
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          OP: ${{ inputs.operation }}
+          APP_ID: ${{ inputs.app_id }}
+          ZIP_NAME: ${{ inputs.zip_name }}
+          CATEGORY: ${{ inputs.category }}
+          DESC_CA: ${{ inputs.desc_ca }}
+          DESC_ES: ${{ inputs.desc_es }}
+          DESC_EN: ${{ inputs.desc_en }}
+        run: python3 publish.py
+      - name: Generate and validate
+        run: |
+          rm -rf extensions es/extensions en/extensions
+          python3 build.py
+          python3 -m py_compile publish.py
+      - name: Save catalog changes
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          git add data/extensions.json data/releases.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update Anggo Labs catalog"
+            git push origin HEAD:master
+          fi
       - name: Publish versioned ZIPs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -28,17 +82,27 @@ jobs:
           import json, pathlib, subprocess, re
           for app in json.loads(pathlib.Path('data/extensions.json').read_text()):
               version, download = app.get('version'), app.get('download')
-              if not version or not download or not pathlib.Path(download).is_file():
+              if not app.get('published',True) or not version or not download or not pathlib.Path(download).is_file():
                   continue
               tag = app['id'] + '-v' + version
               if not re.fullmatch(r'[a-z0-9-]+-v[0-9A-Za-z.+-]+', tag):
                   raise ValueError(tag)
-              if subprocess.run(['gh','release','view',tag],stdout=subprocess.DEVNULL).returncode:
-                  subprocess.run(['gh','release','create',tag,download,'--title',app['name']+' '+version,'--notes','Version '+version],check=True)
+              result = subprocess.run(['gh','release','view',tag,'--json','assets'],capture_output=True,text=True)
+              if result.returncode:
+                  subprocess.run(['gh','release','create',tag,download,'--target','master','--title',app['name']+' '+version,'--notes','Version '+version],check=True)
+              else:
+                  assets = json.loads(result.stdout)['assets']
+                  if pathlib.Path(download).name not in [a['name'] for a in assets]:
+                      subprocess.run(['gh','release','upload',tag,download],check=True)
+              print('Verified release:',tag,flush=True)
           PY
+      - name: Prepare public files
+        run: |
+          mkdir -p _site extensions es/extensions en/extensions
+          cp -r index.html 404.html catalog extensions install about news es en assets downloads data locales manifest.webmanifest sw.js sitemap.xml robots.txt _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - uses: actions/deploy-pages@v4
         id: deployment
