@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parent
 os.chdir(ROOT)
 def read(p): return json.loads(Path(p).read_text())
 cfg=read('data/config.json')
-apps=read('data/extensions.json')
+apps=[a for a in read('data/extensions.json') if a.get('published',True)]
 releases=read('data/releases.json')
 langs=('ca','es','en')
 locales={l:read(f'locales/{l}.json') for l in langs}
@@ -16,7 +16,7 @@ if base and (urlparse(base).scheme!='https' or not urlparse(base).netloc or urlp
 def esc(v): return html.escape(str(v),quote=True)
 def route(l,p): return ('' if l=='ca' else l+'/')+p
 def local(p): return isinstance(p,str) and not p.startswith('/') and '..' not in Path(p).parts and Path(p).is_file()
-def repo(a): return a.get('repository') if re.fullmatch(r'[\w.-]+/[\w.-]+',a.get('repository') or '') else None
+def repo(a): return (cfg['githubOwner']+'/'+cfg['githubRepository']) if available(a) and a.get('version') and cfg['githubOwner'] and cfg['githubRepository'] else None
 def available(a): return local(a.get('download'))
 def icon(n,r): return f'<span aria-hidden="true" class="icon" style="--icon:url({r}assets/icons/{esc(n)}.svg)"></span>'
 def btn(url,label,secondary=False,extra=''): return f'<a class="button{" secondary" if secondary else ""}" href="{esc(url)}" {extra}>{esc(label)}</a>'
@@ -35,15 +35,17 @@ def render(l,p,kind,a=None):
   return f'<a class="tile app-card" data-category="{esc(x["category"])}" data-search="{esc(x["name"]+" "+desc+" "+d[x["category"]])}" href="{appurl(x)}">{icon(x["icon"],r)}<h3>{esc(x["name"])}</h3><p>{esc(desc)}</p><span class="status">{t("available" if available(x) else "pending")}</span></a>'
  def hero(title,subtitle): return f'<section class="hero"><h1>{title}</h1><p>{subtitle}</p></section>'
  title=d.get(kind,'Anggo Labs'); desc=d['catalogIntro']
- if kind=='home':
-  title='Anggo Labs';desc=d['intro'];f=next(x for x in apps if x['id']=='webnotes')
+ if kind=='home' and not apps:
+  title='Anggo Labs';desc=d['intro'];body=hero('Anggo Labs',t('intro'))+'<section class="panel"><p>'+t('empty')+'</p></section>'
+ elif kind=='home':
+  title='Anggo Labs';desc=d['intro'];f=next((x for x in apps if x['id']=='webnotes'),apps[0])
   body=hero('Anggo Labs',t('intro'))+f'<section class="bento section"><article class="tile featured"><div><p class="kicker">{t("featured")}</p><h2>{esc(f["name"])}</h2><p>{esc(f["description"][l])}</p>{btn(appurl(f),d["details"])}</div><div class="visual">{icon(f["icon"],r)}</div></article>'+''.join(card(x) for x in apps if x!=f)+'</section>'+f'<section class="section"><div class="section-head"><h2>{t("catalog")}</h2>{btn(link("catalog/"),d["explore"],True)}</div></section><section class="info"><h2>{t("about")}</h2><p>{t("aboutText")}</p><div>{btn(link("about/"),d["details"],True)}</div></section>'
  elif kind=='catalog':
   body=hero(t(kind),t('catalogIntro'))+f'<div class="filterbar"><input id="search" type="search" aria-label="{t("search")}" placeholder="{t("search")}"><select id="category" aria-label="{t("catalog")}"><option value="">{t("all")}</option>'+''.join(f'<option value="{esc(c)}">{t(c)}</option>' for c in sorted({x['category'] for x in apps}))+'</select></div><div class="bento" id="results">'+''.join(card(x) for x in apps)+f'</div><p id="empty" role="status" hidden>{t("empty")}</p>'
  elif kind=='detail':
   title=a['name'];desc=a['description'][l];rp=repo(a);dl=available(a)
-  body=f'<section class="detail-top">{icon(a["icon"],r)}<div><h1>{esc(title)}</h1><p>{esc(desc)}</p><div class="actions">'+(btn(r+a['download'],d['download'],extra='download') if dl else disabled(d['unavailable']))+(btn('https://github.com/'+rp+'/releases',d['releaseGithub'],True) if rp else disabled(d['repoPending']))+btn(link('install/'),d['install'],True)+'</div></div></section>'
-  body+=f'<dl class="facts"><div><dt>{t("version")}</dt><dd>{esc(a["version"] or d["pending"])}</dd></div><div><dt>{t("compat")}</dt><dd>{t("compatText")}</dd></div><div><dt>{t("githubCount")}</dt><dd id="downloads" data-repo="{esc(rp or "")}" data-error="{t("countError")}" aria-live="polite">{t("countLoading" if rp else "countError")}</dd><small>{t("countNote")}</small></div></dl>'
+  body=f'<section class="detail-top">{icon(a["icon"],r)}<div><h1>{esc(title)}</h1><p>{esc(desc)}</p><div class="actions">'+(btn(r+a['download'],d['download'],extra='download') if dl else disabled(d['unavailable']))+(btn('https://github.com/'+rp+'/releases/tag/'+a['id']+'-v'+a['version'],d['releaseGithub'],True) if rp else disabled(d['repoPending']))+btn(link('install/'),d['install'],True)+'</div></div></section>'
+  body+=f'<dl class="facts"><div><dt>{t("version")}</dt><dd>{esc(a["version"] or d["pending"])}</dd></div><div><dt>{t("compat")}</dt><dd>{t("compatText")}</dd></div><div><dt>{t("githubCount")}</dt><dd id="downloads" data-repo="{esc(rp or "")}" data-prefix="{esc(a["id"]+"-v")}" data-error="{t("countError")}" aria-live="polite">{t("countLoading" if rp else "countError")}</dd><small>{t("countNote")}</small></div></dl>'
   pics=''.join(f'<img src="{r+esc(s["path"])}" alt="{esc(s["alt"][l])}" loading="lazy">' for s in a['screenshots'] if local(s['path']))
   body+=f'<section class="detail-grid"><article class="panel"><h2>{t("features")}</h2>{listing(a["features"][l],l)}</article><article class="panel"><h2>{t("limitations")}</h2>{listing(a["limitations"][l],l)}</article><article class="panel"><h2>{t("screenshots")}</h2>{pics or "<p>"+t("screensPending")+"</p>"}</article><article class="panel"><h2>{t("install")}</h2><p>{t("manual")}</p><div>{btn(link("install/"),d["install"],True)}</div></article></section><section class="section"><div class="section-head"><h2>{t("history")}</h2></div>'+releases_html([x for x in releases if x['extension']==a['id']],l,t)+'</section>'
  elif kind=='install':
@@ -52,7 +54,7 @@ def render(l,p,kind,a=None):
   desc=d['aboutText'];repos=sorted({repo(x) for x in apps if repo(x)} | ({cfg['githubOwner']+'/'+cfg['githubRepository']} if cfg['githubOwner'] and cfg['githubRepository'] else set()))
   body=hero('Anggo Labs',t('aboutText'))+f'<section class="panel"><h2>{t("repositories")}</h2>'+(''.join(f'<a href="https://github.com/{esc(x)}">{esc(x)}</a>' for x in repos) or '<p>'+t('repoPending')+'</p>')+'</section>'
  else:
-  desc=d['newsIntro'];body=hero(t(kind),t('newsIntro'))+'<section class="bento">'+releases_html(sorted(releases,key=lambda x:x.get('date',''),reverse=True),l,t,True)+'</section>'
+  desc=d['newsIntro'];body=hero(t(kind),t('newsIntro'))+'<section class="bento">'+releases_html(sorted([x for x in releases if any(a['id']==x['extension'] for a in apps)],key=lambda x:x.get('date',''),reverse=True),l,t,True)+'</section>'
  full=title if kind=='home' else title+' · Anggo Labs'
  canonical=base+path if base else link(p)
  alternate=''.join(f'<link rel="alternate" hreflang="{k}" href="{esc(base+route(k,p) if base else r+route(k,p) or r)}">' for k in langs)
