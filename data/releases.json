@@ -1,1 +1,32 @@
-[]
+[
+  {
+    "extension": "webnotes",
+    "version": "1.0.0",
+    "date": "2026-12-18",
+    "description": {
+      "ca": "Primera publicació a Anggo Labs.",
+      "es": "Primera publicación en Anggo Labs.",
+      "en": "First release on Anggo Labs."
+    }
+  },
+  {
+    "extension": "cleanweb",
+    "version": "1.0.0",
+    "date": "2026-12-18",
+    "description": {
+      "ca": "Primera publicació a Anggo Labs.",
+      "es": "Primera publicación en Anggo Labs.",
+      "en": "First release on Anggo Labs."
+    }
+  },
+  {
+    "extension": "linkpreview",
+    "version": "1.0.0",
+    "date": "2026-12-18",
+    "description": {
+      "ca": "Primera publicació a Anggo Labs.",
+      "es": "Primera publicación en Anggo Labs.",
+      "en": "First release on Anggo Labs."
+    }
+  }
+]
