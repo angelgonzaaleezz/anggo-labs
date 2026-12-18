@@ -1,44 +1,25 @@
 # Anggo Labs
 
-Catàleg estàtic de programari independent, en català, castellà i anglès. No necessita backend ni dependències de producció.
+Catàleg estàtic en català, castellà i anglès. Distribució per ZIP i GitHub Releases.
+
+## Publicació ràpida (només administradors de GitHub)
+
+1. [Puja el ZIP original](https://github.com/angelgonzaaleezz/anggo-labs/upload/master/downloads) a la carpeta downloads/. El manifest.json ha de ser a l'arrel del ZIP; el nom i la versió es llegeixen automàticament. Per a una actualització, incrementa la versió del manifest i usa preferiblement un nom de ZIP nou.
+2. Obre [Publish Anggo Labs](https://github.com/angelgonzaaleezz/anggo-labs/actions/workflows/publish.yml), prem Run workflow i selecciona master.
+3. Tria publish, escriu l'ID únic, el nom exacte del ZIP, categoria i descripcions en els tres idiomes. Per editar un projecte existent, utilitza el mateix ID i deixa buits els camps que vulguis conservar.
+4. Prem Run workflow. Es valida el ZIP, es desa el catàleg, es genera l'historial, es crea una Release si no existeix i es desplega la web.
+5. Per retirar una fitxa, selecciona unpublish i l'ID. La fitxa desapareix del catàleg i del sitemap; els ZIP i les Releases històriques es conserven. Rebuild regenera i publica la web sense modificar dades.
+
+Opcional: puja un SVG a assets/icons/ amb el nom de l'ID abans de publicar. Si no n'hi ha, s'utilitza el logotip. Les funcionalitats, limitacions i captures específiques es poden completar a data/extensions.json. El formulari suporta extensions Chromium; les aplicacions d'escriptori necessiten adaptar la fitxa.
 
 ## Desenvolupament
 
-Amb Python 3, des de l'arrel del projecte:
-
-```sh
-python3 build.py
-python3 -m http.server 8000
-```
-
-Obre http://localhost:8000. El Service Worker necessita HTTPS o localhost. Les pàgines HTML generades es poden publicar directament.
-
-## Publicació a GitHub Pages
-
-1. Crea o utilitza un repositori autoritzat i puja-hi el contingut de l'arrel del projecte.
-2. A `data/config.json`, indica la URL HTTPS definitiva de Pages, incloent-hi el subdirectori si n'hi ha. Opcionalment, configura el propietari i el repositori reals de la plataforma.
-3. Executa `python3 build.py` i puja els fitxers generats.
-4. A Settings → Pages, selecciona Deploy from a branch, branca principal i carpeta / (root).
-5. Comprova l'URL de Pages. No cal cap secret.
-
-Sense `siteUrl`, els canònics i hreflang utilitzen rutes relatives; el sitemap no enumera URLs fins que s’hagi configurat el domini definitiu. GitHub Pages pot no servir robots.txt a l'arrel del domini quan la web és un projecte sota un subdirectori; el sitemap es pot enviar directament.
-
-## Afegir o publicar una extensió
-
-- Afegeix una entrada a `data/extensions.json` seguint les existents, amb ID únic, categoria, tipus, icona i textos en ca/es/en. Les categories noves necessiten la seva clau traduïda a les tres localitzacions. 
-- Col·loca el ZIP original a `downloads/` i configura la ruta relativa `download`, la versió verificada, i `repository` amb el format propietari/repositori si existeix. No s'activa cap descàrrega si el fitxer no existeix.
-- Afegeix icones pròpies a `assets/icons/` i captures reals a `assets/images/`, amb `screenshots` com una llista d'objectes que continguin `path` i `alt` traduït.
-- Per a cada actualització, afegeix un registre a `data/releases.json` amb `extension`, `version`, `date` (AAAA-MM-DD) i `description` (ca/es/en).
-- Executa el generador i publica els fitxers. El catàleg, les fitxes, novetats, sitemap i memòria cau es regeneren. El camp `type` permet classificar futurs programes; adapta les instruccions de la fitxa quan s'introdueixin aplicacions d'escriptori.
+Python 3, sense dependències: python3 build.py i python3 -m http.server 8000. El Service Worker necessita HTTPS o localhost. La font de GitHub Pages és GitHub Actions.
 
 ## Indexació
 
-Un cop publicada la URL real, afegeix la propietat (prefix d'URL) a Google Search Console i verifica-la amb un fitxer HTML de verificació a l'arrel del projecte o el mètode que Google indiqui. Envia la URL completa de `sitemap.xml` i utilitza la inspecció d'URL per comprovar les pàgines. La presència del sitemap no garanteix indexació.
+Propietat de prefix d'URL: https://angelgonzaaleezz.github.io/anggo-labs/. Sitemap: https://angelgonzaaleezz.github.io/anggo-labs/sitemap.xml. El generador conserva l'etiqueta de verificació de Google i crea els canònics, hreflang i sitemap automàticament. Envia el sitemap a Google Search Console; la indexació efectiva depèn de Google.
 
-## Recursos pendents
+## Descàrregues
 
-- ZIP originals de WebNotes, CleanWeb i LinkPreview. No s'han recreat.
-- Versions, repositoris, historial, captures i compatibilitat verificada.
-- URL definitiva de GitHub Pages.
-- El comptador només sumarà els actius de GitHub Releases (memòria cau d'una hora); no mesura descàrregues des del web. Sense repositori verificat, mostra dada no disponible.
-- Els fitxers descarregables no formen part de la memòria cau offline.
+El comptador de cada extensió suma exclusivament els actius de Releases amb el prefix del seu ID. No inclou els ZIP descarregats directament del web. El comptador té memòria cau d'una hora i mostra errors sense inventar dades.
