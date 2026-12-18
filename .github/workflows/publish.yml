@@ -1,0 +1,44 @@
+name: Publish Anggo Labs
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['data/**', 'downloads/**', 'assets/**', 'locales/**', 'build.py', 'sw-template.js', '.github/workflows/publish.yml']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py
+      - name: Publish versioned ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, re
+          for app in json.loads(pathlib.Path('data/extensions.json').read_text()):
+              version, download = app.get('version'), app.get('download')
+              if not version or not download or not pathlib.Path(download).is_file():
+                  continue
+              tag = app['id'] + '-v' + version
+              if not re.fullmatch(r'[a-z0-9-]+-v[0-9A-Za-z.+-]+', tag):
+                  raise ValueError(tag)
+              if subprocess.run(['gh','release','view',tag],stdout=subprocess.DEVNULL).returncode:
+                  subprocess.run(['gh','release','create',tag,download,'--title',app['name']+' '+version,'--notes','Version '+version],check=True)
+          PY
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
+        id: deployment
