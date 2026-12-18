@@ -1,0 +1,1 @@
+(()=>{let mode='auto';try{mode=localStorage.getItem('anggo-theme')||'auto'}catch{};if(!['auto','light','dark'].includes(mode))mode='auto';document.documentElement.dataset.theme=mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode;})();

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "webnotes", "name": "WebNotes", "category": "productivity", "type": "extension", "icon": "webnotes",
+    "version": null, "download": null, "repository": null, "screenshots": [],
+    "description": {"ca":"Notes flotants i personalitzables sobre qualsevol pàgina web, amb persistència local.","es":"Notas flotantes y personalizables sobre cualquier página web, con persistencia local.","en":"Customizable floating notes on any web page, stored locally."},
+    "features": {"ca":["Notes sobre les pàgines web","Personalització de les notes","Persistència local"],"es":["Notas sobre páginas web","Personalización de notas","Persistencia local"],"en":["Notes on web pages","Customizable notes","Local persistence"]},
+    "limitations": {"ca":["Les pàgines internes o protegides del navegador poden impedir el funcionament."],"es":["Las páginas internas o protegidas del navegador pueden impedir su funcionamiento."],"en":["Internal or protected browser pages may prevent operation."]}
+  },
+  {
+    "id": "cleanweb", "name": "CleanWeb", "category": "browsing", "type": "extension", "icon": "cleanweb",
+    "version": null, "download": null, "repository": null, "screenshots": [],
+    "description": {"ca":"Oculta elements molestos de pàgines web visualment i conserva les teves preferències.","es":"Oculta elementos molestos de páginas web visualmente y conserva tus preferencias.","en":"Visually hide distracting web page elements and retain your preferences."},
+    "features": {"ca":["Selecció visual d’elements","Ocultació persistent"],"es":["Selección visual de elementos","Ocultación persistente"],"en":["Visual element selection","Persistent hiding"]},
+    "limitations": {"ca":["Els canvis en l’estructura d’una web poden afectar els elements ocults."],"es":["Los cambios en la estructura de una web pueden afectar a los elementos ocultos."],"en":["Changes to a website’s structure may affect hidden elements."]}
+  },
+  {
+    "id": "linkpreview", "name": "LinkPreview", "category": "browsing", "type": "extension", "icon": "linkpreview",
+    "version": null, "download": null, "repository": null, "screenshots": [],
+    "description": {"ca":"Previsualitza enllaços en finestres flotants quan la seguretat de la web ho permet.","es":"Previsualiza enlaces en ventanas flotantes cuando la seguridad de la web lo permite.","en":"Preview links in floating windows when website security policies allow it."},
+    "features": {"ca":["Previsualització d’enllaços","Finestres flotants"],"es":["Previsualización de enlaces","Ventanas flotantes"],"en":["Link previews","Floating windows"]},
+    "limitations": {"ca":["Alguns webs impedeixen la previsualització per polítiques de seguretat."],"es":["Algunas webs impiden la previsualización por políticas de seguridad."],"en":["Some websites block previews through security policies."]}
+  }
+]
